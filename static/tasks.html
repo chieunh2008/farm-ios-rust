@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tác vụ &amp; Lịch chạy · Farm iOS Rust</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">RUST</span>
+        <a class="brand-name" href="/">Farm iOS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-link" href="/">Thiết bị</a>
+        <a class="nav-link active" href="/tasks">Tác vụ &amp; Lịch chạy</a>
+        <a class="nav-link" href="/guide">Hướng dẫn sử dụng</a>
+        <a class="button primary sm" href="/devices/register">+ Thêm thiết bị</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <span class="eyebrow">Bộ lập lịch bền vững (SQLite)</span>
+        <h1>Tác vụ &amp; Lịch chạy</h1>
+        <p class="muted">Theo dõi lịch hẹn tự động và lịch sử thực thi trên tất cả iPhone.</p>
+      </div>
+      <button id="refresh-btn" class="button secondary" type="button">↻ Làm mới</button>
+    </header>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">Hàng đợi định kỳ</span><h2>Lịch trình đã tạo</h2></div>
+      </div>
+      <div id="schedules-wrap" class="table-wrap">Đang tải...</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">Lịch sử</span><h2>Các lượt thực thi gần đây</h2></div>
+      </div>
+      <div id="executions-wrap" class="table-wrap">Đang tải...</div>
+    </section>
+  </main>
+
+  <dialog id="log-dialog">
+    <div class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">Chi tiết lượt chạy</span><h2 id="log-title">Nhật ký</h2></div>
+        <button class="button secondary sm" type="button" onclick="document.getElementById('log-dialog').close()">Đóng</button>
+      </div>
+      <pre id="log-content" class="log-box">Đang tải nhật ký...</pre>
+    </div>
+  </dialog>
+
+  <footer class="app-footer">Farm iOS Rust · Giao diện Tiếng Việt</footer>
+
+  <script>
+    const STATUS_VI = {
+      active: 'Đang hoạt động', paused: 'Tạm dừng', completed: 'Hoàn tất', cancelled: 'Đã hủy',
+      queued: 'Đang chờ', running: 'Đang chạy', succeeded: 'Thành công', failed: 'Thất bại',
+      skipped: 'Bỏ qua', stopped: 'Đã dừng'
+    };
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleString('vi-VN'); } catch { return iso; }
+    }
+
+    function fmtTiming(t) {
+      if (!t) return '—';
+      if (t.kind === 'now') return 'Chạy ngay';
+      if (t.kind === 'once') return '1 lần · ' + fmtTime(t.runAt);
+      if (t.kind === 'daily') return `Hàng ngày lúc ${t.localTime} (${t.timezone})`;
+      if (t.kind === 'weekly') return `Hàng tuần lúc ${t.localTime} (Thứ: ${(t.weekdays||[]).join(',')})`;
+      return JSON.stringify(t);
+    }
+
+    async function loadAll() {
+      const [sRes, eRes] = await Promise.all([fetch('/api/schedules'), fetch('/api/executions')]);
+      const schedules = (await sRes.json()).schedules || [];
+      const executions = (await eRes.json()).executions || [];
+
+      const sWrap = document.getElementById('schedules-wrap');
+      if (!schedules.length) {
+        sWrap.innerHTML = '<p class="muted">Chưa có lịch trình nào. Hãy mở một thiết bị để tạo lịch lướt TikTok hoặc đăng bài.</p>';
+      } else {
+        sWrap.innerHTML = `<table>
+          <thead><tr><th>Thiết bị</th><th>Tác vụ</th><th>Lịch chạy</th><th>Lần kế tiếp</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+          <tbody>${schedules.map(s => `
+            <tr>
+              <td><a href="/devices/${encodeURIComponent(s.deviceUdid)}">${esc(s.deviceUdid.slice(0, 12))}…</a></td>
+              <td><strong>${esc(s.taskType === 'doomscroll' ? 'Lướt TikTok' : s.taskType === 'post' ? 'Đăng bài TikTok' : s.taskType)}</strong></td>
+              <td>${esc(fmtTiming(s.timing))}</td>
+              <td>${esc(fmtTime(s.nextRunAt))}</td>
+              <td><span class="badge ${esc(s.status)}"><span class="dot"></span>${esc(STATUS_VI[s.status] || s.status)}</span></td>
+              <td class="inline-actions">
+                ${s.status === 'active' ? `<button class="button secondary sm" onclick="schedAction('${s.id}','pause')">Tạm dừng</button>` : ''}
+                ${s.status === 'paused' ? `<button class="button primary sm" onclick="schedAction('${s.id}','resume')">Tiếp tục</button>` : ''}
+                ${['active','paused'].includes(s.status) ? `<button class="button danger sm" onclick="schedAction('${s.id}','cancel')">Hủy</button>` : ''}
+              </td>
+            </tr>`).join('')}
+          </tbody></table>`;
+      }
+
+      const eWrap = document.getElementById('executions-wrap');
+      if (!executions.length) {
+        eWrap.innerHTML = '<p class="muted">Chưa có lượt thực thi nào.</p>';
+      } else {
+        eWrap.innerHTML = `<table>
+          <thead><tr><th>Thiết bị</th><th>Tác vụ</th><th>Thời điểm</th><th>Trạng thái</th><th>Ghi chú / Lỗi</th><th>Thao tác</th></tr></thead>
+          <tbody>${executions.map(e => `
+            <tr>
+              <td><a href="/devices/${encodeURIComponent(e.deviceUdid)}">${esc(e.deviceUdid.slice(0, 12))}…</a></td>
+              <td>${esc(e.taskType === 'doomscroll' ? 'Lướt TikTok' : e.taskType === 'post' ? 'Đăng bài TikTok' : e.taskType)}</td>
+              <td>${esc(fmtTime(e.scheduledFor))}</td>
+              <td><span class="badge ${esc(e.status)}"><span class="dot"></span>${esc(STATUS_VI[e.status] || e.status)}</span></td>
+              <td style="max-width:260px">${esc(e.error || '—')}</td>
+              <td class="inline-actions">
+                <button class="button secondary sm" onclick="viewLog('${e.id}')">Xem log</button>
+                ${['queued','running'].includes(e.status) ? `<button class="button danger sm" onclick="execAction('${e.id}','stop')">Dừng</button>` : ''}
+                ${['failed','stopped','skipped'].includes(e.status) ? `<button class="button primary sm" onclick="execAction('${e.id}','retry')">Chạy lại</button>` : ''}
+              </td>
+            </tr>`).join('')}
+          </tbody></table>`;
+      }
+    }
+
+    async function schedAction(id, action) {
+      const res = await fetch(`/api/schedules/${id}/${action}`, { method: 'POST' });
+      if (!res.ok) alert((await res.json().catch(() => ({}))).error || 'Lỗi thao tác');
+      loadAll();
+    }
+
+    async function execAction(id, action) {
+      const res = await fetch(`/api/executions/${id}/${action}`, { method: 'POST' });
+      if (!res.ok) alert((await res.json().catch(() => ({}))).error || 'Lỗi thao tác');
+      loadAll();
+    }
+
+    async function viewLog(id) {
+      const dlg = document.getElementById('log-dialog');
+      const box = document.getElementById('log-content');
+      box.textContent = 'Đang tải nhật ký...';
+      dlg.showModal();
+      const res = await fetch(`/api/executions/${id}`);
+      const data = await res.json();
+      document.getElementById('log-title').textContent = `Nhật ký · ${STATUS_VI[data.status] || data.status}`;
+      box.textContent = (data.logs && data.logs.length) ? data.logs.join('\n') : (data.error || 'Chưa có dòng nhật ký nào.');
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', loadAll);
+    loadAll();
+    setInterval(loadAll, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+/target
+Cargo.lock
+.env
+.env.devices
+devices.json
+.scheduler-data/
+.wda/
+.appium2/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store

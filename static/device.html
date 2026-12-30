@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Điều khiển Thiết bị · Farm iOS Rust</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">RUST</span>
+        <a class="brand-name" href="/">Farm iOS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-link" href="/">← Thiết bị</a>
+        <a class="nav-link" href="/tasks">Tác vụ</a>
+        <a class="nav-link" href="/guide">Hướng dẫn</a>
+        <button id="open-accounts" class="button secondary sm" type="button">🎵 Tài khoản</button>
+        <button id="open-passcode" class="button secondary sm" type="button">🔑 Mã khóa</button>
+        <button id="open-calibrate" class="button secondary sm" type="button">🎯 Điểm chạm</button>
+        <button id="open-remove" class="button danger sm" type="button">🗑 Xóa máy</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="device-root" data-udid="__DEVICE_UDID__">
+    <section class="panel" id="device-summary">
+      <div class="section-heading" style="margin-bottom:0">
+        <div>
+          <span class="eyebrow">Thiết bị iOS</span>
+          <h1 id="dev-name" style="margin-bottom:4px">Đang tải...</h1>
+          <div class="device-udid" id="dev-meta"></div>
+        </div>
+        <div class="inline-actions">
+          <span id="conn-badge" class="badge pending"><span class="dot"></span>Đang kiểm tra</span>
+          <button id="btn-reconnect" class="button secondary sm" type="button">↻ Kết nối lại</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- Cột trái: Màn hình trực tiếp & Điều khiển từ xa -->
+      <section class="panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">Điều khiển trực tiếp</span><h2>Màn hình iPhone</h2></div>
+          <div class="inline-actions">
+            <button id="btn-toggle-stream" class="button secondary sm" type="button">⏸ Tạm dừng</button>
+          </div>
+        </div>
+
+        <div class="stream-workspace">
+          <div class="phone-bezel" id="phone-bezel" title="Click để chạm, kéo chuột để vuốt">
+            <img id="live-screen" alt="Màn hình trực tiếp iPhone" draggable="false">
+          </div>
+          <div class="remote-controls">
+            <div class="swipe-pad">
+              <button class="remote-btn up" data-swipe="up" title="Vuốt lên">↑</button>
+              <button class="remote-btn left" data-swipe="left" title="Vuốt trái">←</button>
+              <button class="remote-btn right" data-swipe="right" title="Vuốt phải">→</button>
+              <button class="remote-btn down" data-swipe="down" title="Vuốt xuống">↓</button>
+            </div>
+            <div class="system-controls">
+              <button class="remote-btn" data-sys="home">⌂ Màn hình chính</button>
+              <button class="remote-btn" data-sys="wake">☀️ Đánh thức</button>
+              <button class="remote-btn" data-sys="unlock">🔓 Mở khóa</button>
+              <button class="remote-btn" data-sys="lock">🌙 Tắt màn hình</button>
+              <button class="remote-btn" data-sys="volumeUp">🔊 Tăng âm lượng</button>
+              <button class="remote-btn" data-sys="volumeDown">🔉 Giảm âm lượng</button>
+            </div>
+          </div>
+        </div>
+        <p id="remote-status" class="muted" style="margin-top:12px">Click để chạm, kéo để vuốt. Điều khiển tay sẽ tạm khóa khi tác vụ tự động đang chạy.</p>
+      </section>
+
+      <!-- Cột phải: Các chức năng TikTok & Nhật ký trực tiếp -->
+      <div>
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">Tự động hóa TikTok</span><h2>Lướt TikTok tự động (Doomscroll)</h2></div>
+            <button id="open-doomscroll" class="button primary" type="button">▶ Cấu hình &amp; Chạy</button>
+          </div>
+          <p class="muted">Nuôi tài khoản tự nhiên theo phong cách xem video (Lướt nhanh / Tự nhiên / Tương tác cao), tự động thả tim, lưu video với cử chỉ Humanizer giống người thật.</p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">Tự động hóa TikTok</span><h2>Đăng bài TikTok</h2></div>
+            <button id="open-post" class="button primary" type="button">📤 Soạn bài đăng</button>
+          </div>
+          <p class="muted">Tải lên 1 video hoặc 1–3 ảnh slideshow, viết mô tả, chọn nhạc nền TikTok và lưu vào Bản nháp hoặc Đăng công khai (hỗ trợ hẹn giờ).</p>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">Hoạt động gần nhất</span><h2>Nhật ký tự động hóa</h2></div>
+            <div id="activity-actions" class="inline-actions"></div>
+          </div>
+          <div id="activity-meta" class="muted">Đang tải...</div>
+          <pre id="activity-log" class="log-box">Chưa có tác vụ nào chạy trên thiết bị này.</pre>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Hộp thoại Lướt TikTok -->
+  <dialog id="doomscroll-dialog">
+    <form id="doomscroll-form" class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">TikTok</span><h2>Cấu hình Lướt tự động</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <label class="field-label">Thời lượng (phút, từ 1 đến 180)
+        <input id="ds-duration" type="number" min="1" max="180" value="5" required>
+      </label>
+      <div class="shortcuts">
+        <button type="button" class="chip-btn" onclick="document.getElementById('ds-duration').value=1">1 phút</button>
+        <button type="button" class="chip-btn" onclick="document.getElementById('ds-duration').value=5">5 phút</button>
+        <button type="button" class="chip-btn" onclick="document.getElementById('ds-duration').value=15">15 phút</button>
+        <button type="button" class="chip-btn" onclick="document.getElementById('ds-duration').value=30">30 phút</button>
+      </div>
+      <label class="field-label">Phong cách lướt (Personality)
+        <select id="ds-personality">
+          <option value="skimmer">Lướt nhanh (Skimmer · 1.5–4 giây/video)</option>
+          <option value="casual" selected>Tự nhiên (Casual · 4–9 giây/video · Khuyên dùng)</option>
+          <option value="engaged">Tương tác cao (Engaged · 8–18 giây/video)</option>
+        </select>
+      </label>
+      <label class="field-label">Tài khoản TikTok
+        <select id="ds-account"><option value="">Giữ tài khoản đang mở</option></select>
+      </label>
+      <div class="inline-actions">
+        <label><input id="ds-like" type="checkbox" checked> Thả tim video</label>
+        <label><input id="ds-save" type="checkbox" checked> Lưu video (Bookmark)</label>
+      </div>
+      <label class="field-label">Lịch chạy
+        <select id="ds-timing-kind">
+          <option value="now">Chạy ngay lập tức</option>
+          <option value="once">Hẹn chạy 1 lần</option>
+          <option value="daily">Lặp lại hàng ngày</option>
+          <option value="weekly">Lặp lại hàng tuần</option>
+        </select>
+      </label>
+      <div id="ds-once-box" hidden>
+        <label class="field-label">Ngày và giờ chạy<input id="ds-run-at" type="datetime-local"></label>
+      </div>
+      <div id="ds-recur-box" hidden>
+        <label class="field-label">Giờ chạy trong ngày<input id="ds-local-time" type="time" value="09:00"></label>
+      </div>
+      <div id="ds-week-box" hidden>
+        <div class="muted" style="margin-bottom:4px">Chọn các thứ trong tuần:</div>
+        <div class="inline-actions" id="ds-weekdays">
+          <label><input type="checkbox" value="1" checked> T2</label>
+          <label><input type="checkbox" value="2" checked> T3</label>
+          <label><input type="checkbox" value="3" checked> T4</label>
+          <label><input type="checkbox" value="4" checked> T5</label>
+          <label><input type="checkbox" value="5" checked> T6</label>
+          <label><input type="checkbox" value="6"> T7</label>
+          <label><input type="checkbox" value="0"> CN</label>
+        </div>
+      </div>
+      <div class="alert warn">Lưu ý: Nút Lưu (Bookmark) dùng thao tác chạm bật/tắt, nếu video đã lưu trước đó có thể bị bỏ lưu.</div>
+      <div id="ds-err" class="alert error" hidden></div>
+      <div class="form-actions">
+        <button class="button secondary" type="button" onclick="this.closest('dialog').close()">Hủy</button>
+        <button class="button primary" type="submit">▶ Bắt đầu lướt</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hộp thoại Đăng bài TikTok -->
+  <dialog id="post-dialog">
+    <form id="post-form" class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">TikTok</span><h2>Đăng bài Video / Ảnh</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <label class="field-label">Chọn 1 video hoặc 1–3 ảnh slideshow
+        <input id="post-media" type="file" accept="video/*,image/*" multiple required>
+      </label>
+      <label class="field-label">Tài khoản TikTok đăng bài
+        <select id="post-account" required><option value="">-- Chọn tài khoản --</option></select>
+      </label>
+      <label class="field-label">Mô tả bài đăng / Caption (tùy chọn, tối đa 2.200 ký tự)
+        <textarea id="post-caption" maxlength="2200" placeholder="Viết nội dung, hashtag #..."></textarea>
+      </label>
+      <label class="field-label">Link nhạc nền TikTok (tùy chọn)
+        <input id="post-music" type="url" placeholder="https://www.tiktok.com/music/...">
+      </label>
+      <div class="inline-actions">
+        <label><input type="radio" name="post-dest" value="draft" checked> Lưu vào Bản nháp (An toàn)</label>
+        <label><input type="radio" name="post-dest" value="publish"> Đăng công khai ngay</label>
+      </div>
+      <label class="field-label">Lịch đăng
+        <select id="post-timing-kind">
+          <option value="now">Thực hiện ngay</option>
+          <option value="once">Hẹn giờ 1 lần</option>
+          <option value="daily">Hàng ngày</option>
+          <option value="weekly">Hàng tuần</option>
+        </select>
+      </label>
+      <div id="post-once-box" hidden><label class="field-label">Ngày giờ đăng<input id="post-run-at" type="datetime-local"></label></div>
+      <div id="post-recur-box" hidden><label class="field-label">Giờ đăng hàng ngày<input id="post-local-time" type="time" value="18:00"></label></div>
+      <label id="post-confirm-box" hidden style="display:flex;gap:8px;align-items:center;font-size:13.5px">
+        <input id="post-confirm-pub" type="checkbox"> Tôi xác nhận bài viết sẽ được đăng công khai lên tài khoản TikTok đã chọn.
+      </label>
+      <div id="post-err" class="alert error" hidden></div>
+      <div class="form-actions">
+        <button class="button secondary" type="button" onclick="this.closest('dialog').close()">Hủy</button>
+        <button id="post-submit-btn" class="button primary" type="submit">📤 Tải lên &amp; Thực hiện</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hộp thoại Tài khoản TikTok -->
+  <dialog id="accounts-dialog">
+    <form id="accounts-form" class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">TikTok</span><h2>Quản lý Tài khoản trên máy</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <p class="muted">Nhập danh sách tên tài khoản (handle) đã đăng nhập trên iPhone này, cách nhau bằng dấu phẩy.</p>
+      <label class="field-label">Danh sách tài khoản
+        <input id="accounts-input" type="text" placeholder="@kenh_mot, @kenh_hai">
+      </label>
+      <div id="accounts-msg" class="muted"></div>
+      <div class="form-actions">
+        <button class="button primary" type="submit">💾 Lưu tài khoản</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hộp thoại Mã khóa màn hình -->
+  <dialog id="passcode-dialog">
+    <form id="passcode-form" class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">Bảo mật cục bộ</span><h2>Mã khóa màn hình (Passcode)</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <p class="muted">Dùng để tự động mở khóa iPhone trước khi chạy tác vụ. Chỉ lưu cục bộ trong <code>devices.json</code> và không bao giờ hiển thị lại.</p>
+      <label class="field-label">Mã khóa mới (4+ chữ số)
+        <input id="passcode-input" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Ví dụ: 123456">
+      </label>
+      <div id="passcode-msg" class="muted"></div>
+      <div class="form-actions">
+        <button id="passcode-clear" class="button secondary" type="button">Xóa mã khóa</button>
+        <span class="spacer"></span>
+        <button class="button primary" type="submit">💾 Lưu mã khóa</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Hộp thoại Hiệu chỉnh điểm chạm -->
+  <dialog id="calibrate-dialog" style="max-width:720px">
+    <div class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">Hiệu chỉnh tọa độ</span><h2>Điểm chạm TikTok (Touch points)</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <p class="muted">Chọn một nút ở cột bên phải, sau đó click trực tiếp vào đúng vị trí của nút đó trên ảnh màn hình iPhone bên trái.</p>
+      <div class="cal-grid">
+        <div class="phone-bezel" id="cal-bezel" style="width:230px">
+          <img id="cal-img" alt="Màn hình hiệu chỉnh" draggable="false">
+          <div id="cal-dot" style="position:absolute;width:14px;height:14px;border-radius:50%;background:#ef4444;border:2px solid #fff;transform:translate(-50%,-50%);pointer-events:none;display:none"></div>
+        </div>
+        <ul id="cal-points" class="cal-list"></ul>
+      </div>
+      <div id="cal-msg" class="muted"></div>
+      <div class="form-actions">
+        <button id="cal-reset" class="button secondary" type="button">Khôi phục mặc định</button>
+        <span class="spacer"></span>
+        <button id="cal-save" class="button primary" type="button">💾 Lưu tọa độ</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Hộp thoại Xóa thiết bị -->
+  <dialog id="remove-dialog">
+    <div class="modal">
+      <div class="modal-head">
+        <div><span class="eyebrow">Xác nhận</span><h2>Xóa thiết bị khỏi Farm</h2></div>
+        <button class="button secondary sm" type="button" onclick="this.closest('dialog').close()">Đóng</button>
+      </div>
+      <p class="muted">Thao tác này sẽ hủy toàn bộ lịch chạy của máy và xóa thông tin cấu hình (tài khoản, mã khóa, điểm chạm). Ứng dụng WebDriverAgent trên iPhone vẫn được giữ nguyên.</p>
+      <div class="form-actions">
+        <button class="button secondary" type="button" onclick="this.closest('dialog').close()">Hủy</button>
+        <button id="confirm-remove" class="button danger" type="button">🗑 Xóa thiết bị</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="app-footer">Farm iOS Rust · Giao diện Tiếng Việt</footer>
+
+  <script>
+    const UDID = document.getElementById('device-root').dataset.udid;
+    const ENC = encodeURIComponent(UDID);
+    const STATUS_VI = {
+      queued: 'Đang chờ', running: 'Đang chạy', succeeded: 'Thành công',
+      failed: 'Thất bại', cancelled: 'Đã hủy', skipped: 'Bỏ qua', stopped: 'Đã dừng', idle: 'Nhàn rỗi'
+    };
+
+    let screenSize = { width: 375, height: 667 };
+    let streaming = true;
+    let calData = null;
+    let calOverrides = {};
+    let selectedCalKey = null;
+
+    function startStream() {
+      const img = document.getElementById('live-screen');
+      img.src = `/api/devices/${ENC}/remote/stream?t=${Date.now()}`;
+      streaming = true;
+      document.getElementById('btn-toggle-stream').textContent = '⏸ Tạm dừng';
+    }
+
+    function stopStream() {
+      document.getElementById('live-screen').removeAttribute('src');
+      streaming = false;
+      document.getElementById('btn-toggle-stream').textContent = '▶ Tiếp tục';
+    }
+
+    async function loadDevice() {
+      const [devRes, connRes] = await Promise.all([
+        fetch('/api/devices'),
+        fetch(`/api/devices/${ENC}/connection`)
+      ]);
+      const devices = await devRes.json();
+      const dev = devices.find(d => d.udid === UDID);
+      if (!dev) {
+        document.getElementById('dev-name').textContent = 'Không tìm thấy thiết bị';
+        return;
+      }
+      document.title = `${dev.name} · Farm iOS Rust`;
+      document.getElementById('dev-name').textContent = dev.name;
+      document.getElementById('dev-meta').textContent =
+        `UDID: ${dev.udid} · Cấu hình: ${dev.coordinateProfile || 'iphone8'} · WDA :${dev.wdaLocalPort || 8100} · Mã khóa: ${dev.hasPasscode ? 'Đã cài' : 'Chưa cài'}`;
+
+      const accounts = dev.pluginData?.['com.git-agni.tiktok']?.accounts || [];
+      document.getElementById('accounts-input').value = accounts.join(', ');
+      const optHtml = accounts.map(a => `<option value="${a}">${a}</option>`).join('');
+      document.getElementById('ds-account').innerHTML = '<option value="">Giữ tài khoản đang mở</option>' + optHtml;
+      document.getElementById('post-account').innerHTML = '<option value="">-- Chọn tài khoản --</option>' + optHtml;
+
+      if (connRes.ok) {
+        const conn = await connRes.json();
+        const badge = document.getElementById('conn-badge');
+        const ready = conn.wda === 'ready';
+        badge.className = 'badge ' + (ready ? 'online' : conn.physical === 'connected' ? 'connecting' : 'offline');
+        badge.innerHTML = `<span class="dot"></span>${conn.message}`;
+      }
+    }
+
+    async function loadActivity() {
+      const res = await fetch(`/api/executions?deviceUdid=${ENC}`);
+      const list = (await res.json()).executions || [];
+      const latest = list.find(e => e.status === 'running') || list[0];
+      const metaEl = document.getElementById('activity-meta');
+      const logEl = document.getElementById('activity-log');
+      const actEl = document.getElementById('activity-actions');
+
+      if (!latest) {
+        metaEl.textContent = 'Chưa có tác vụ nào chạy trên thiết bị này.';
+        logEl.textContent = 'Hãy bấm "Cấu hình & Chạy" ở trên để bắt đầu.';
+        actEl.innerHTML = '';
+        return;
+      }
+
+      const detailRes = await fetch(`/api/executions/${latest.id}`);
+      const detail = await detailRes.json();
+      const label = latest.taskType === 'doomscroll' ? 'Lướt TikTok' : 'Đăng bài TikTok';
+      metaEl.innerHTML = `<span class="badge ${latest.status}"><span class="dot"></span>${STATUS_VI[latest.status] || latest.status}</span> &nbsp;<strong>${label}</strong> · ${new Date(latest.scheduledFor).toLocaleString('vi-VN')}`;
+      logEl.textContent = (detail.logs && detail.logs.length) ? detail.logs.join('\n') : (latest.error || 'Đang chờ worker xử lý...');
+      logEl.scrollTop = logEl.scrollHeight;
+
+      if (latest.status === 'running' || latest.status === 'queued') {
+        actEl.innerHTML = `<button class="button danger sm" onclick="stopExec('${latest.id}')">⏹ Dừng ngay</button>`;
+      } else {
+        actEl.innerHTML = '';
+      }
+    }
+
+    async function stopExec(id) {
+      await fetch(`/api/executions/${id}/stop`, { method: 'POST' });
+      loadActivity();
+    }
+
+    async function sendRemote(action) {
+      const res = await fetch(`/api/devices/${ENC}/remote/action`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(action)
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        document.getElementById('remote-status').textContent = '⚠️ ' + (d.error || 'Không gửi được lệnh điều khiển');
+      } else {
+        document.getElementById('remote-status').textContent = '✓ Đã gửi thao tác tới iPhone.';
+      }
+    }
+
+    // Chạm & vuốt trực tiếp trên màn hình
+    const bezel = document.getElementById('phone-bezel');
+    let dragStart = null;
+    function toDeviceCoords(e) {
+      const r = bezel.getBoundingClientRect();
+      const x = Math.round(((e.clientX - r.left) / r.width) * screenSize.width);
+      const y = Math.round(((e.clientY - r.top) / r.height) * screenSize.height);
+      return { x: Math.max(0, Math.min(screenSize.width, x)), y: Math.max(0, Math.min(screenSize.height, y)) };
+    }
+    bezel.addEventListener('pointerdown', e => { dragStart = toDeviceCoords(e); });
+    bezel.addEventListener('pointerup', e => {
+      if (!dragStart) return;
+      const end = toDeviceCoords(e);
+      const dist = Math.hypot(end.x - dragStart.x, end.y - dragStart.y);
+      if (dist < 12) {
+        sendRemote({ type: 'tap', x: end.x, y: end.y });
+      } else {
+        sendRemote({ type: 'swipe', startX: dragStart.x, startY: dragStart.y, endX: end.x, endY: end.y, durationMs: 350 });
+      }
+      dragStart = null;
+    });
+
+    document.querySelectorAll('[data-swipe]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cx = Math.round(screenSize.width / 2);
+        const cy = Math.round(screenSize.height / 2);
+        const dir = btn.dataset.swipe;
+        const map = {
+          up: { startX: cx, startY: Math.round(screenSize.height * 0.78), endX: cx, endY: Math.round(screenSize.height * 0.22) },
+          down: { startX: cx, startY: Math.round(screenSize.height * 0.22), endX: cx, endY: Math.round(screenSize.height * 0.78) },
+          left: { startX: Math.round(screenSize.width * 0.8), startY: cy, endX: Math.round(screenSize.width * 0.2), endY: cy },
+          right: { startX: Math.round(screenSize.width * 0.2), startY: cy, endX: Math.round(screenSize.width * 0.8), endY: cy }
+        };
+        sendRemote({ type: 'swipe', ...map[dir], durationMs: 350 });
+      });
+    });
+
+    document.querySelectorAll('[data-sys]').forEach(btn => {
+      btn.addEventListener('click', () => sendRemote({ type: btn.dataset.sys }));
+    });
+
+    document.getElementById('btn-toggle-stream').addEventListener('click', () => streaming ? stopStream() : startStream());
+    document.getElementById('btn-reconnect').addEventListener('click', async () => {
+      await fetch(`/api/devices/${ENC}/reconnect`, { method: 'POST' });
+      startStream();
+      loadDevice();
+    });
+
+    // Mở các hộp thoại
+    document.getElementById('open-doomscroll').addEventListener('click', () => document.getElementById('doomscroll-dialog').showModal());
+    document.getElementById('open-post').addEventListener('click', () => document.getElementById('post-dialog').showModal());
+    document.getElementById('open-accounts').addEventListener('click', () => document.getElementById('accounts-dialog').showModal());
+    document.getElementById('open-passcode').addEventListener('click', () => document.getElementById('passcode-dialog').showModal());
+    document.getElementById('open-remove').addEventListener('click', () => document.getElementById('remove-dialog').showModal());
+
+    // Ẩn/hiện trường hẹn giờ Doomscroll
+    document.getElementById('ds-timing-kind').addEventListener('change', e => {
+      const k = e.target.value;
+      document.getElementById('ds-once-box').hidden = k !== 'once';
+      document.getElementById('ds-recur-box').hidden = !(k === 'daily' || k === 'weekly');
+      document.getElementById('ds-week-box').hidden = k !== 'weekly';
+    });
+
+    document.getElementById('doomscroll-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('ds-err');
+      errEl.hidden = true;
+      const kind = document.getElementById('ds-timing-kind').value;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh';
+      let timing = { kind: 'now' };
+      if (kind === 'once') {
+        const v = document.getElementById('ds-run-at').value;
+        if (!v) { errEl.textContent = 'Vui lòng chọn ngày giờ chạy'; errEl.hidden = false; return; }
+        timing = { kind: 'once', runAt: new Date(v).toISOString() };
+      } else if (kind === 'daily') {
+        timing = { kind: 'daily', localTime: document.getElementById('ds-local-time').value, timezone: tz };
+      } else if (kind === 'weekly') {
+        const wds = [...document.querySelectorAll('#ds-weekdays input:checked')].map(i => Number(i.value));
+        timing = { kind: 'weekly', localTime: document.getElementById('ds-local-time').value, timezone: tz, weekdays: wds };
+      }
+
+      const payload = {
+        durationMinutes: Number(document.getElementById('ds-duration').value),
+        personality: document.getElementById('ds-personality').value,
+        likeEnabled: document.getElementById('ds-like').checked,
+        saveEnabled: document.getElementById('ds-save').checked
+      };
+      const acc = document.getElementById('ds-account').value;
+      if (acc) payload.account = acc;
+
+      const res = await fetch('/api/schedules', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          deviceUdid: UDID,
+          task: { pluginId: 'com.git-agni.tiktok', taskType: 'doomscroll', taskVersion: 1, payload },
+          timing
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) { errEl.textContent = data.error || 'Lỗi tạo tác vụ'; errEl.hidden = false; return; }
+      document.getElementById('doomscroll-dialog').close();
+      loadActivity();
+    });
+
+    // Đăng bài TikTok
+    document.getElementById('post-timing-kind').addEventListener('change', e => {
+      const k = e.target.value;
+      document.getElementById('post-once-box').hidden = k !== 'once';
+      document.getElementById('post-recur-box').hidden = !(k === 'daily' || k === 'weekly');
+    });
+    document.querySelectorAll('input[name="post-dest"]').forEach(r => {
+      r.addEventListener('change', () => {
+        document.getElementById('post-confirm-box').hidden = r.value !== 'publish' || !r.checked;
+      });
+    });
+
+    document.getElementById('post-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errEl = document.getElementById('post-err');
+      errEl.hidden = true;
+      const files = [...document.getElementById('post-media').files];
+      if (files.length < 1 || files.length > 3) {
+        errEl.textContent = 'Vui lòng chọn từ 1 đến 3 tệp video/ảnh'; errEl.hidden = false; return;
+      }
+      const dest = document.querySelector('input[name="post-dest"]:checked').value;
+      if (dest === 'publish' && !document.getElementById('post-confirm-pub').checked) {
+        errEl.textContent = 'Vui lòng tích vào ô xác nhận đăng công khai'; errEl.hidden = false; return;
+      }
+      const fd = new FormData();
+      files.forEach(f => fd.append('media', f));
+      fd.append('destination', dest);
+      fd.append('account', document.getElementById('post-account').value);
+      fd.append('caption', document.getElementById('post-caption').value.trim());
+      fd.append('musicUrl', document.getElementById('post-music').value.trim());
+      if (document.getElementById('post-confirm-pub').checked) fd.append('recurringPublishConfirmed', 'true');
+
+      const kind = document.getElementById('post-timing-kind').value;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh';
+      let timing = { kind: 'now' };
+      if (kind === 'once') timing = { kind: 'once', runAt: new Date(document.getElementById('post-run-at').value).toISOString() };
+      else if (kind === 'daily') timing = { kind: 'daily', localTime: document.getElementById('post-local-time').value, timezone: tz };
+      else if (kind === 'weekly') timing = { kind: 'weekly', localTime: document.getElementById('post-local-time').value, timezone: tz, weekdays: [1,2,3,4,5] };
+      fd.append('timing', JSON.stringify(timing));
+
+      const btn = document.getElementById('post-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang tải lên...';
+      try {
+        const res = await fetch(`/api/devices/${ENC}/posts`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) { errEl.textContent = data.error || 'Lỗi đăng bài'; errEl.hidden = false; return; }
+        document.getElementById('post-dialog').close();
+        loadActivity();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📤 Tải lên & Thực hiện';
+      }
+    });
+
+    // Lưu tài khoản
+    document.getElementById('accounts-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const accounts = document.getElementById('accounts-input').value.split(',').map(s => s.trim()).filter(Boolean);
+      const res = await fetch(`/api/devices/${ENC}/accounts`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ accounts })
+      });
+      const data = await res.json();
+      document.getElementById('accounts-msg').textContent = res.ok ? '✓ Đã lưu danh sách tài khoản!' : ('⚠️ ' + (data.error || 'Lỗi'));
+      if (res.ok) loadDevice();
+    });
+
+    // Lưu / xóa mã khóa
+    document.getElementById('passcode-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const passcode = document.getElementById('passcode-input').value;
+      const res = await fetch(`/api/devices/${ENC}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ passcode })
+      });
+      const data = await res.json();
+      document.getElementById('passcode-msg').textContent = res.ok ? '✓ Đã cập nhật mã khóa!' : ('⚠️ ' + (data.error || 'Lỗi'));
+      if (res.ok) { document.getElementById('passcode-input').value = ''; loadDevice(); }
+    });
+    document.getElementById('passcode-clear').addEventListener('click', async () => {
+      const res = await fetch(`/api/devices/${ENC}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ passcode: '' })
+      });
+      document.getElementById('passcode-msg').textContent = res.ok ? '✓ Đã xóa mã khóa.' : '⚠️ Lỗi';
+      if (res.ok) loadDevice();
+    });
+
+    // Hiệu chỉnh điểm chạm
+    document.getElementById('open-calibrate').addEventListener('click', async () => {
+      const res = await fetch(`/api/devices/${ENC}/coordinates`);
+      calData = await res.json();
+      screenSize = calData.screenSize;
+      calOverrides = {};
+      for (const p of calData.points) {
+        if (p.overridden) calOverrides[p.name] = p.current;
+      }
+      selectedCalKey = calData.points[0]?.name || null;
+      document.getElementById('cal-img').src = `/api/devices/${ENC}/remote/screenshot?t=${Date.now()}`;
+      renderCalList();
+      document.getElementById('calibrate-dialog').showModal();
+    });
+
+    function renderCalList() {
+      const ul = document.getElementById('cal-points');
+      ul.innerHTML = calData.points.map(p => {
+        const pt = calOverrides[p.name] || p.default;
+        const active = p.name === selectedCalKey ? 'active' : '';
+        return `<li><button type="button" class="${active}" onclick="selectCal('${p.name}')">
+          <span>${p.label}</span>
+          <code>(${pt.x}, ${pt.y})</code>
+        </button></li>`;
+      }).join('');
+      const sel = calData.points.find(p => p.name === selectedCalKey);
+      const dot = document.getElementById('cal-dot');
+      if (sel) {
+        const pt = calOverrides[sel.name] || sel.default;
+        dot.style.left = (pt.x / calData.screenSize.width * 100) + '%';
+        dot.style.top = (pt.y / calData.screenSize.height * 100) + '%';
+        dot.style.display = 'block';
+      }
+    }
+
+    window.selectCal = key => { selectedCalKey = key; renderCalList(); };
+
+    document.getElementById('cal-bezel').addEventListener('click', e => {
+      if (!selectedCalKey || !calData) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const x = Math.round(((e.clientX - r.left) / r.width) * calData.screenSize.width);
+      const y = Math.round(((e.clientY - r.top) / r.height) * calData.screenSize.height);
+      calOverrides[selectedCalKey] = { x, y };
+      document.getElementById('cal-msg').textContent = `Đã đặt ${selectedCalKey} tại (${x}, ${y}). Bấm Lưu tọa độ để áp dụng.`;
+      renderCalList();
+    });
+
+    document.getElementById('cal-reset').addEventListener('click', () => {
+      calOverrides = {};
+      document.getElementById('cal-msg').textContent = 'Đã khôi phục toàn bộ về mặc định. Bấm Lưu để áp dụng.';
+      renderCalList();
+    });
+
+    document.getElementById('cal-save').addEventListener('click', async () => {
+      const res = await fetch(`/api/devices/${ENC}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ coordinates: calOverrides })
+      });
+      document.getElementById('cal-msg').textContent = res.ok ? '✓ Đã lưu tọa độ điểm chạm!' : '⚠️ Lỗi lưu tọa độ';
+    });
+
+    // Xóa thiết bị
+    document.getElementById('confirm-remove').addEventListener('click', async () => {
+      const res = await fetch(`/api/devices/${ENC}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || 'Không thể xóa thiết bị');
+        return;
+      }
+      window.location.href = '/';
+    });
+
+    loadDevice();
+    loadActivity();
+    startStream();
+    setInterval(loadActivity, 2500);
+    setInterval(loadDevice, 10000);
+  </script>
+</body>
+</html>

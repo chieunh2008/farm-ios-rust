@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farm iOS Rust · Quản lý Thiết bị</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">RUST</span>
+        <a class="brand-name" href="/">Farm iOS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-link active" href="/">Thiết bị</a>
+        <a class="nav-link" href="/tasks">Tác vụ &amp; Lịch chạy</a>
+        <a class="nav-link" href="/guide">Hướng dẫn sử dụng</a>
+        <a class="button primary sm" href="/devices/register">+ Thêm thiết bị</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <span class="eyebrow">Bảng điều khiển iPhone Farm</span>
+        <h1>Danh sách thiết bị</h1>
+        <p class="muted">Chọn một chiếc iPhone đang kết nối để điều khiển màn hình trực tiếp hoặc chạy tự động hóa TikTok.</p>
+      </div>
+      <div class="inline-actions">
+        <button id="refresh-btn" class="button secondary" type="button">↻ Làm mới</button>
+        <a class="button primary" href="/devices/register">+ Thêm iPhone mới</a>
+      </div>
+    </header>
+
+    <section class="stats-row" id="stats-row">
+      <div class="stat-card"><div class="stat-label">Tổng thiết bị</div><div class="stat-value" id="stat-total">—</div></div>
+      <div class="stat-card"><div class="stat-label">Đang trực tuyến</div><div class="stat-value" id="stat-online" style="color:var(--success)">—</div></div>
+      <div class="stat-card"><div class="stat-label">Đang tạm ngắt</div><div class="stat-value" id="stat-disabled" style="color:var(--muted)">—</div></div>
+    </section>
+
+    <section id="device-container">
+      <div class="panel">Đang tải danh sách thiết bị...</div>
+    </section>
+
+    <section id="disabled-container" style="margin-top:18px"></section>
+  </main>
+
+  <footer class="app-footer">
+    Farm iOS Rust · Giao diện Tiếng Việt · Chuyển đổi bằng Rust từ <a href="https://github.com/annayal-consumerxai/prod-FARM-IOS-Core" target="_blank" rel="noopener">prod-FARM-IOS-Core</a> (Apache-2.0)
+  </footer>
+
+  <script>
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadDevices() {
+      const container = document.getElementById('device-container');
+      const disabledBox = document.getElementById('disabled-container');
+      try {
+        const res = await fetch('/api/devices');
+        const devices = await res.json();
+        const active = devices.filter(d => !d.disabled);
+        const disabled = devices.filter(d => d.disabled);
+        const onlineCount = active.filter(d => d.connected).length;
+
+        document.getElementById('stat-total').textContent = devices.length;
+        document.getElementById('stat-online').textContent = onlineCount;
+        document.getElementById('stat-disabled').textContent = disabled.length;
+
+        if (active.length === 0) {
+          container.innerHTML = `
+            <div class="panel" style="text-align:center;padding:36px 20px">
+              <h2>Chưa có thiết bị nào được đăng ký</h2>
+              <p class="muted" style="max-width:520px;margin:8px auto 18px">
+                Cắm iPhone vào máy tính bằng cáp USB, mở khóa màn hình và bấm nút bên dưới để thêm thiết bị chỉ trong vài bước đơn giản.
+              </p>
+              <div class="inline-actions" style="justify-content:center">
+                <a class="button primary" href="/devices/register">+ Thêm thiết bị đầu tiên</a>
+                <a class="button secondary" href="/guide">📖 Xem hướng dẫn sử dụng</a>
+              </div>
+            </div>`;
+        } else {
+          const ts = Date.now();
+          container.innerHTML = '<div class="device-grid">' + active.map(d => {
+            const accounts = (d.pluginData?.['com.git-agni.tiktok']?.accounts || []);
+            const online = Boolean(d.connected);
+            const preview = online
+              ? `<img src="/api/devices/${encodeURIComponent(d.udid)}/remote/screenshot?t=${ts}" alt="Màn hình ${esc(d.name)}" onerror="this.style.display='none'">`
+              : `<div class="device-preview-placeholder">📱 Chưa kết nối USB / WDA<br><small>Cắm cáp để xem màn hình</small></div>`;
+            return `
+              <article class="device-card">
+                <div class="device-preview-frame">${preview}</div>
+                <div class="device-body">
+                  <div class="device-title-row">
+                    <h3>${esc(d.name)}</h3>
+                    <span class="badge ${online ? 'online' : 'offline'}"><span class="dot"></span>${online ? 'Trực tuyến' : 'Ngoại tuyến'}</span>
+                  </div>
+                  <div class="device-udid">${online && d.connected.osVersion ? 'iOS ' + esc(d.connected.osVersion) + ' · ' : ''}${esc(d.udid)}</div>
+                  ${accounts.length ? `<div class="device-accounts">🎵 TikTok: ${accounts.map(esc).join(', ')}</div>` : ''}
+                </div>
+                <div class="device-actions">
+                  <a class="button primary sm" href="/devices/${encodeURIComponent(d.udid)}">Mở điều khiển →</a>
+                  <button class="button secondary sm" type="button" onclick="toggleDevice('${encodeURIComponent(d.udid)}', true)">Ngắt kết nối</button>
+                </div>
+              </article>`;
+          }).join('') + '</div>';
+        }
+
+        if (disabled.length > 0) {
+          disabledBox.innerHTML = `
+            <details class="panel">
+              <summary style="cursor:pointer;font-weight:600">Thiết bị đang tạm ngắt (${disabled.length})</summary>
+              <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+                ${disabled.map(d => `
+                  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+                    <div><strong>${esc(d.name)}</strong> <span class="device-udid">(${esc(d.udid)})</span></div>
+                    <button class="button secondary sm" type="button" onclick="toggleDevice('${encodeURIComponent(d.udid)}', false)">Kết nối lại</button>
+                  </div>`).join('')}
+              </div>
+            </details>`;
+        } else {
+          disabledBox.innerHTML = '';
+        }
+      } catch (err) {
+        container.innerHTML = `<div class="alert error">Không thể tải danh sách thiết bị: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function toggleDevice(encodedUdid, disabled) {
+      const res = await fetch('/api/devices/' + encodedUdid, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ disabled })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || 'Thao tác thất bại');
+        return;
+      }
+      loadDevices();
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', loadDevices);
+    loadDevices();
+    setInterval(loadDevices, 8000);
+  </script>
+</body>
+</html>

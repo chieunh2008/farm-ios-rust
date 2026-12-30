@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thêm thiết bị mới · Farm iOS Rust</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">RUST</span>
+        <a class="brand-name" href="/">Farm iOS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-link" href="/">← Danh sách thiết bị</a>
+        <a class="nav-link" href="/tasks">Tác vụ &amp; Lịch chạy</a>
+        <a class="nav-link" href="/guide">Hướng dẫn sử dụng</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <span class="eyebrow">Cài đặt có hướng dẫn</span>
+        <h1>Thêm thiết bị iPhone mới</h1>
+        <p class="muted">Cắm iPhone qua cáp USB, mở khóa màn hình và làm theo các bước bên dưới.</p>
+      </div>
+    </header>
+
+    <section class="panel" id="step1-panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">Bước 1</span><h2>Chọn iPhone đang kết nối hoặc nhập UDID</h2></div>
+        <button id="refresh-candidates" class="button secondary sm" type="button">↻ Quét lại USB</button>
+      </div>
+      <p class="muted" style="margin-bottom:14px">
+        Cắm iPhone bằng cáp USB, mở khóa và chọn <strong>Tin cậy máy tính này</strong>. Nếu muốn cấu hình trước (hoặc WDA chạy từ xa), bạn có thể nhập trực tiếp UDID bên dưới.
+      </p>
+      <div id="candidate-list" style="margin-bottom:16px">Đang quét thiết bị USB...</div>
+
+      <form id="manual-udid-form" class="inline-actions" style="border-top:1px solid var(--border);padding-top:14px">
+        <input id="manual-udid" type="text" placeholder="Hoặc nhập UDID thủ công (ví dụ: 00008020-001234567890002E)" style="flex:1;min-width:260px" required>
+        <button class="button primary" type="submit">Bắt đầu thiết lập →</button>
+      </form>
+    </section>
+
+    <section class="panel" id="step2-panel" hidden>
+      <div class="section-heading">
+        <div><span class="eyebrow">Bước 2 · Kiểm tra &amp; cấu hình</span><h2 id="draft-title">Thiết bị</h2></div>
+        <span id="draft-ports" class="muted"></span>
+      </div>
+
+      <div id="draft-error" class="alert error" hidden></div>
+
+      <form id="draft-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:18px">
+        <label class="field-label">Tên thiết bị dễ nhớ
+          <input id="draft-name" type="text" required maxlength="100" placeholder="Ví dụ: iPhone 8 - Máy 01">
+        </label>
+        <label class="field-label">Cấu hình tọa độ màn hình
+          <select id="draft-profile" required></select>
+        </label>
+        <label class="field-label">Tài khoản TikTok đã đăng nhập (tùy chọn)
+          <input id="draft-accounts" type="text" placeholder="@kenh_mot, @kenh_hai">
+        </label>
+        <label class="field-label">Mã khóa màn hình (tùy chọn, ≥ 4 chữ số)
+          <input id="draft-passcode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Chỉ lưu cục bộ trong devices.json">
+        </label>
+        <div style="grid-column:1/-1" class="inline-actions">
+          <button class="button secondary" type="submit">💾 Lưu thông tin</button>
+          <span id="save-hint" class="muted"></span>
+        </div>
+      </form>
+
+      <h3>Danh sách kiểm tra tự động</h3>
+      <div id="checks-list" style="display:grid;gap:8px;margin:10px 0 18px"></div>
+
+      <div class="alert info">
+        <strong>Các thao tác cần làm trên iPhone (nếu chưa bật):</strong>
+        <ol style="margin:6px 0 0;padding-left:20px">
+          <li>Bật <em>Cài đặt → Quyền riêng tư &amp; Bảo mật → Chế độ nhà phát triển (Developer Mode)</em>.</li>
+          <li>Nếu iOS chặn WebDriverAgent, vào <em>Cài đặt → Cài đặt chung → Quản lý VPN &amp; Thiết bị</em> để Tin cậy chứng chỉ.</li>
+          <li>Cài đặt ứng dụng TikTok từ App Store và đăng nhập sẵn các tài khoản bạn muốn nuôi.</li>
+        </ol>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;margin:14px 0;font-size:14px">
+        <input id="auth-team" type="checkbox"> Tôi xác nhận cho phép Xcode ký và đăng ký UDID này với Apple Developer Team (khi bấm Chuẩn bị WDA).
+      </label>
+
+      <div class="inline-actions">
+        <button id="btn-refresh" class="button secondary" type="button">↻ Kiểm tra lại</button>
+        <button id="btn-prepare" class="button secondary" type="button">🔧 Chuẩn bị WDA</button>
+        <button id="btn-verify" class="button secondary" type="button">✅ Xác minh WDA</button>
+        <button id="btn-finalize" class="button primary" type="button">🎉 Hoàn tất &amp; Lưu thiết bị</button>
+        <button id="btn-cancel" class="button danger" type="button">Hủy</button>
+      </div>
+
+      <details style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:600">Nhật ký thiết lập</summary>
+        <pre id="draft-logs" class="log-box">Chưa có nhật ký.</pre>
+      </details>
+    </section>
+  </main>
+
+  <footer class="app-footer">Farm iOS Rust · Giao diện Tiếng Việt</footer>
+
+  <script>
+    let currentDraftId = null;
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadCandidates() {
+      const box = document.getElementById('candidate-list');
+      box.textContent = 'Đang quét thiết bị USB...';
+      try {
+        const res = await fetch('/api/device-registrations/candidates');
+        const data = await res.json();
+        const list = data.devices || [];
+        if (!list.length) {
+          box.innerHTML = '<div class="alert warn">Chưa phát hiện iPhone mới nào qua USB. Hãy kiểm tra cáp hoặc nhập UDID thủ công bên dưới.</div>';
+          return;
+        }
+        box.innerHTML = list.map(d => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface-alt)">
+            <div>
+              <strong>${esc(d.name)}</strong> ${d.osVersion ? `<span class="badge online">iOS ${esc(d.osVersion)}</span>` : ''}
+              <div class="device-udid">${esc(d.udid)}</div>
+            </div>
+            <button class="button primary sm" onclick="startDraft('${esc(d.udid)}')">Chọn máy này →</button>
+          </div>`).join('');
+      } catch (err) {
+        box.innerHTML = `<div class="alert error">Lỗi quét USB: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function startDraft(udid) {
+      const res = await fetch('/api/device-registrations', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ udid })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Không tạo được phiên đăng ký');
+        return;
+      }
+      currentDraftId = data.id;
+      renderDraft(data);
+    }
+
+    function renderDraft(draft) {
+      document.getElementById('step2-panel').hidden = false;
+      document.getElementById('draft-title').textContent = `${draft.name} (${draft.udid})`;
+      document.getElementById('draft-ports').textContent = `Cổng WDA :${draft.wdaLocalPort} · MJPEG :${draft.mjpegLocalPort}`;
+      document.getElementById('draft-name').value = draft.name;
+      document.getElementById('draft-accounts').value = (draft.accounts || []).join(', ');
+      const sel = document.getElementById('draft-profile');
+      sel.innerHTML = (draft.profiles || []).map(p =>
+        `<option value="${esc(p.name)}" ${p.name === draft.coordinateProfile ? 'selected' : ''}>${esc(p.displayName)}</option>`
+      ).join('');
+
+      document.getElementById('checks-list').innerHTML = (draft.checks || []).map(c => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--border);border-radius:10px">
+          <div>
+            <strong>${esc(c.label)}</strong>
+            <div class="muted">${esc(c.message)}</div>
+          </div>
+          <span class="badge ${esc(c.status)}"><span class="dot"></span>${c.status === 'passed' ? 'Đạt' : c.status === 'warning' ? 'Lưu ý' : c.status === 'pending' ? 'Chờ' : 'Lỗi'}</span>
+        </div>`).join('');
+
+      document.getElementById('draft-logs').textContent = (draft.logs || []).join('\n');
+      document.getElementById('btn-finalize').disabled = !draft.readyToFinalize;
+    }
+
+    function showErr(msg) {
+      const el = document.getElementById('draft-error');
+      if (!msg) { el.hidden = true; return; }
+      el.textContent = msg;
+      el.hidden = false;
+    }
+
+    document.getElementById('manual-udid-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const udid = document.getElementById('manual-udid').value.trim();
+      if (udid) startDraft(udid);
+    });
+
+    document.getElementById('draft-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      showErr('');
+      const accounts = document.getElementById('draft-accounts').value.split(',').map(s => s.trim()).filter(Boolean);
+      const passcode = document.getElementById('draft-passcode').value;
+      const body = {
+        name: document.getElementById('draft-name').value.trim(),
+        coordinateProfile: document.getElementById('draft-profile').value,
+        accounts
+      };
+      if (passcode) body.passcode = passcode;
+      const res = await fetch(`/api/device-registrations/${currentDraftId}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error || 'Lỗi lưu thông tin'); return; }
+      document.getElementById('save-hint').textContent = '✓ Đã lưu!';
+      renderDraft(data);
+    });
+
+    async function runAction(action) {
+      showErr('');
+      const res = await fetch(`/api/device-registrations/${currentDraftId}/actions/${action}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ authorizeTeamRegistration: document.getElementById('auth-team').checked })
+      });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error || 'Lỗi thực thi bước này'); return; }
+      if (action === 'finalize') {
+        window.location.href = '/devices/' + encodeURIComponent(data.udid);
+        return;
+      }
+      renderDraft(data);
+    }
+
+    document.getElementById('refresh-candidates').addEventListener('click', loadCandidates);
+    document.getElementById('btn-refresh').addEventListener('click', () => runAction('refresh'));
+    document.getElementById('btn-prepare').addEventListener('click', () => runAction('prepare'));
+    document.getElementById('btn-verify').addEventListener('click', () => runAction('verify'));
+    document.getElementById('btn-finalize').addEventListener('click', () => runAction('finalize'));
+    document.getElementById('btn-cancel').addEventListener('click', async () => {
+      if (currentDraftId) await fetch(`/api/device-registrations/${currentDraftId}`, { method: 'DELETE' });
+      window.location.href = '/';
+    });
+
+    loadCandidates();
+  </script>
+</body>
+</html>

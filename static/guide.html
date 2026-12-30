@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hướng dẫn sử dụng · Farm iOS Rust</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">RUST</span>
+        <a class="brand-name" href="/">Farm iOS</a>
+      </div>
+      <nav class="topbar-nav">
+        <a class="nav-link" href="/">Thiết bị</a>
+        <a class="nav-link" href="/tasks">Tác vụ &amp; Lịch chạy</a>
+        <a class="nav-link active" href="/guide">Hướng dẫn sử dụng</a>
+        <a class="button primary sm" href="/devices/register">+ Thêm thiết bị</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="page-header">
+      <div>
+        <span class="eyebrow">Tài liệu cho người mới</span>
+        <h1>Hướng dẫn sử dụng đơn giản</h1>
+        <p class="muted">Chỉ cần làm theo 4 bước bên dưới để kết nối iPhone và chạy tự động hóa TikTok an toàn.</p>
+      </div>
+      <a class="button primary" href="/devices/register">Bắt đầu thêm iPhone →</a>
+    </header>
+
+    <section class="panel">
+      <h2>🚀 Quy trình 4 bước nhanh chóng</h2>
+      <div class="guide-steps" style="margin-top:14px">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Chuẩn bị iPhone</h3>
+          <p class="muted">Cắm iPhone qua cáp USB, bấm <strong>Tin cậy máy tính này</strong>. Trên iOS 16+, bật <em>Cài đặt → Quyền riêng tư &amp; Bảo mật → Chế độ nhà phát triển (Developer Mode)</em> và cài sẵn ứng dụng TikTok.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Thêm thiết bị vào Farm</h3>
+          <p class="muted">Vào mục <a href="/devices/register"><strong>+ Thêm thiết bị</strong></a>, chọn iPhone vừa cắm (hoặc nhập UDID), đặt tên dễ nhớ, nhập tài khoản TikTok và mã khóa màn hình (nếu muốn máy tự mở khóa).</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Kiểm tra màn hình &amp; điểm chạm</h3>
+          <p class="muted">Mở trang điều khiển thiết bị. Bạn có thể bấm/vuốt trực tiếp trên màn hình. Nếu dùng dòng iPhone khác iPhone 8, hãy bấm <strong>Hiệu chỉnh điểm chạm</strong> để chọn đúng vị trí nút Tim, Lưu, Tạo bài.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">4</div>
+          <h3>Chạy tự động &amp; Hẹn giờ</h3>
+          <p class="muted">Chọn <strong>Lướt TikTok tự động</strong> để nuôi tài khoản tự nhiên hoặc <strong>Đăng bài TikTok</strong> (video/ảnh slideshow). Có thể chạy ngay hoặc hẹn giờ lặp lại hàng ngày / hàng tuần.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>🎵 Các chế độ Lướt TikTok tự động (Doomscroll)</h2>
+      <p class="muted" style="margin-bottom:12px">Hệ thống tích hợp bộ <strong>Humanizer</strong> giúp mọi thao tác chạm, vuốt cong Bezier và gõ chữ đều tự nhiên như người thật.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Chế độ</th><th>Thời gian xem / video</th><th>Tỷ lệ Thả tim</th><th>Tỷ lệ Lưu</th><th>Phù hợp với</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Lướt nhanh (Skimmer)</strong></td>
+              <td>1.5 – 4 giây</td>
+              <td>~8%</td>
+              <td>~2%</td>
+              <td>Lướt nhanh làm nóng phiên mới</td>
+            </tr>
+            <tr>
+              <td><strong>Tự nhiên (Casual)</strong></td>
+              <td>4 – 9 giây</td>
+              <td>~18%</td>
+              <td>~6%</td>
+              <td>Nuôi tài khoản hàng ngày (Khuyên dùng)</td>
+            </tr>
+            <tr>
+              <td><strong>Tương tác cao (Engaged)</strong></td>
+              <td>8 – 18 giây (có nán lại xem kỹ)</td>
+              <td>~35%</td>
+              <td>~15%</td>
+              <td>Tăng độ tin cậy và tương tác sâu cho kênh</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>📤 Lưu ý khi Đăng bài TikTok</h2>
+      <ul style="margin:8px 0 0;padding-left:20px;line-height:1.8">
+        <li><strong>Media hợp lệ:</strong> Chọn <strong>1 video duy nhất</strong> hoặc <strong>1 đến 3 ảnh</strong> để tạo bài dạng slideshow (có thể sắp xếp thứ tự ảnh trước khi gửi).</li>
+        <li><strong>Chế độ an toàn:</strong> Mặc định hệ thống chọn <strong>Lưu nháp (Drafts)</strong> để bạn kiểm tra lại. Nếu muốn <strong>Đăng công khai</strong>, hệ thống luôn yêu cầu bạn tích xác nhận.</li>
+        <li><strong>Không bao giờ đăng trùng:</strong> Tác vụ đăng bài có số lần thử lại bằng 0 (không tự chạy lại nếu gặp lỗi) và luôn chờ tối thiểu 60 giây để TikTok tải xong video.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>🛠️ Xử lý sự cố thường gặp</h2>
+      <div class="alert info"><strong>1. Không thấy iPhone trong danh sách?</strong> Hãy rút cáp cắm lại, mở khóa iPhone và kiểm tra đã bấm "Tin cậy" chưa. Trên macOS cần có Xcode; trên Linux cần cài <code>libimobiledevice</code>.</div>
+      <div class="alert warn"><strong>2. Màn hình đen hoặc báo WDA chưa sẵn sàng?</strong> Đảm bảo WebDriverAgent đã được ký bằng Apple Developer Team trên Xcode và đang chạy cổng <code>8100</code> (WDA) / <code>9100</code> (MJPEG).</div>
+      <div class="alert success"><strong>3. Nút bấm bị lệch trên dòng iPhone màn hình lớn?</strong> Mở trang thiết bị → bấm <strong>Hiệu chỉnh điểm chạm</strong> → chọn tên nút rồi click đúng vị trí đó trên màn hình trực tiếp và bấm <strong>Lưu</strong>.</div>
+    </section>
+  </main>
+
+  <footer class="app-footer">Farm iOS Rust · Giao diện Tiếng Việt</footer>
+</body>
+</html>
